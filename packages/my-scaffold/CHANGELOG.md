@@ -1,5 +1,14 @@
 # @unbyte/my-scaffold
 
+## 0.12.1
+
+### Patch Changes
+
+- fdcaddd: New `changeset/ci` setups omit author thanks from changelog entries by default. Pull request and commit links still appear. To link an entry to a specific pull request, add `_: { pr: 123 }` to the changeset's frontmatter.
+- f8b7ca3: Suggest the current Git branch when `changeset/local` or `changeset/ci` asks for the release branch.
+
+  Use the workspace’s `devEngines.packageManager` pnpm version in `changeset/ci` and skip the version prompt when it is already declared.
+
 ## 0.12.0
 
 ### Minor Changes
