@@ -2,6 +2,8 @@
 
 Add a changeset with `pnpm exec changeset` for each change that needs a release. Commit the changeset with your code.
 
+Changelog entries link to pull requests and commits. With v2, put optional overrides under the `_` key in a changeset's YAML frontmatter, for example `_: { pr: 123 }`. To include author thanks, set `disableThanks` to `false` in `.changeset/config.json`.
+
 The release workflow opens a version pull request. Review and merge it to publish the new package versions to npm and create GitHub releases. Packages are built and packed in a separate job before publishing.
 
 ## Before the first release

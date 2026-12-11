@@ -74,8 +74,8 @@ test('CI setup adds a release workflow with artifact handoffs and npm trusted pu
   assert.equal(pkg.packageManager, undefined)
   assert.deepEqual(pkg.devEngines, before.devEngines)
   assert.deepEqual(pkg.scripts, before.scripts)
-  assert.equal(pkg.devDependencies['@changesets/cli'], '^3.0.3')
-  assert.equal(pkg.devDependencies['@changesets/changelog-github'], '^1.0.1')
+  assert.equal(pkg.devDependencies['@changesets/cli'], '^3.1.0')
+  assert.equal(pkg.devDependencies['@changesets/changelog-github'], '^2.0.1')
   for (const directory of ['core', 'utils']) {
     const manifest = await readJson(join(target, 'packages', directory, 'package.json'))
     assert.deepEqual(manifest.repository, {
@@ -86,10 +86,11 @@ test('CI setup adds a release workflow with artifact handoffs and npm trusted pu
   }
   assert.equal(await readFile(join(target, 'packages/internal/package.json'), 'utf8'), privateManifest)
   const config = await readJson(join(target, '.changeset/config.json'))
-  assert.deepEqual(config.changelog, ['@changesets/changelog-github', { repo: 'example/project' }])
+  assert.deepEqual(config.changelog, ['@changesets/changelog-github', { repo: 'example/project', disableThanks: true }])
   assert.equal(config.baseBranch, 'release/next')
   assert.equal(config.access, 'restricted')
   assert.equal(config.commit, false)
+  assert.equal(config.format, false)
   const workflow = await readFile(join(target, '.github/workflows/release.yml'), 'utf8')
   assert.match(workflow, /branches:\n\s+- "release\/next"/)
   assert.match(workflow, /run: pnpm run build/)
@@ -128,7 +129,7 @@ test('CI setup reuses the pnpm pin, upgrades Changesets v2, and supports package
     devDependencies: Record<string, string>
   }>(join(target, 'package.json'))
   assert.equal(updated.packageManager, packageManager)
-  assert.equal(updated.dependencies['@changesets/cli'], '^3.0.3')
+  assert.equal(updated.dependencies['@changesets/cli'], '^3.1.0')
   assert.equal(updated.devDependencies['@changesets/cli'], undefined)
   assert.equal(updated.devDependencies['@changesets/changelog-github'], '1.0.1')
   const workflow = await readFile(join(target, '.github/workflows/release.yml'), 'utf8')
@@ -270,7 +271,7 @@ test('CI setup infers origin and gives explicit input precedence', async (t) => 
     await getGenerator('changeset/ci').run({ repository, baseBranch: 'main' }, context)
     const expected = repository ?? 'example/project'
     const config = await readJson(join(target, '.changeset/config.json'))
-    assert.deepEqual(config.changelog, ['@changesets/changelog-github', { repo: expected }])
+    assert.deepEqual(config.changelog, ['@changesets/changelog-github', { repo: expected, disableThanks: true }])
     const manifest = await readJson<{ repository: { url: string } }>(join(target, 'packages/core/package.json'))
     assert.equal(manifest.repository.url, `git+https://github.com/${expected}.git`)
     assert.ok((await readFile(join(target, '.changeset/README.md'), 'utf8')).includes(expected))
@@ -297,7 +298,10 @@ test('unusable remotes require explicit input without changing the workspace', a
     assert.ok(!(await readdir(target)).includes('.changeset'))
     await getGenerator('changeset/ci').run({ repository: 'explicit/project', baseBranch: 'main' }, context)
     const config = await readJson(join(target, '.changeset/config.json'))
-    assert.deepEqual(config.changelog, ['@changesets/changelog-github', { repo: 'explicit/project' }])
+    assert.deepEqual(config.changelog, [
+      '@changesets/changelog-github',
+      { repo: 'explicit/project', disableThanks: true },
+    ])
   }
 })
 

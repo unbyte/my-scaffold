@@ -43,9 +43,13 @@ export async function configureProject(target: string, mode: 'local' | 'ci', pnp
   await modifyJson<z.infer<typeof manifestSchema>>(join(target, 'package.json'), (pkg) => {
     pkg.devDependencies ??= {}
     const dependencies = pkg.dependencies?.['@changesets/cli'] ? pkg.dependencies : pkg.devDependencies
-    if (mode === 'ci' || !dependencies['@changesets/cli']) dependencies['@changesets/cli'] = '^3.0.3'
-    if (mode === 'ci' && !pkg.dependencies?.['@changesets/changelog-github']) {
-      pkg.devDependencies['@changesets/changelog-github'] ??= '^1.0.1'
+    if (mode === 'ci') {
+      dependencies['@changesets/cli'] = '^3.1.0'
+      if (!pkg.dependencies?.['@changesets/changelog-github']) {
+        pkg.devDependencies['@changesets/changelog-github'] ??= '^2.0.1'
+      }
+    } else {
+      dependencies['@changesets/cli'] ||= '^3.0.3'
     }
     if (pnpmVersion !== undefined) pkg.packageManager ??= `pnpm@${pnpmVersion}`
     return pkg
