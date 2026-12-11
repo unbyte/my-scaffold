@@ -25,7 +25,7 @@ export const buildScript = z.string().regex(/^[a-zA-Z][a-zA-Z0-9:_-]*$/, 'Enter 
 const releaseBranch = baseBranch
   .optional()
   .describe(
-    'Release branch; inferred from local origin/HEAD when the target is the Git root. Explicit input overrides inference; required if inference fails. The current checkout branch is not used.',
+    'Release branch. Omit to use local origin/HEAD at the target Git root. If unavailable, JSON input requires baseBranch and the interactive prompt suggests the current branch.',
   )
 
 export const localSchema = z.strictObject({ baseBranch: releaseBranch }).meta({
@@ -45,7 +45,9 @@ export const ciSchema = z
     nodeVersion: z.enum(['22', '24', '26']).default('24').describe('Node.js major version for release jobs'),
     pnpmVersion: pnpmVersion
       .optional()
-      .describe('Required if package.json has no exact pnpm packageManager pin; must match an existing pin'),
+      .describe(
+        'Exact pnpm pin. Required only if package.json has no pnpm version in devEngines.packageManager or packageManager. Must match an existing packageManager pin.',
+      ),
     buildScript: z
       .union([buildScript, z.literal(false)])
       .default('build')
@@ -53,7 +55,7 @@ export const ciSchema = z
   })
   .meta({
     description: 'Set up Changesets version PRs and npm trusted publishing on GitHub Actions in a pnpm project.',
-    examples: [{ repository: 'example/project', baseBranch: 'main', pnpmVersion: '11.21.0' }],
+    examples: [{ repository: 'example/project', baseBranch: 'main' }],
   })
 
 export type LocalInput = z.input<typeof localSchema>

@@ -138,7 +138,7 @@ ms changeset/ci ./my-project
 
 Both use the all-packages release style. Changesets determines which packages need releases from your changeset files; private packages are not versioned. Existing Changesets configuration and release workflows are preserved: the generators fail on conflicts rather than converting an existing setup.
 
-Both generators infer the release branch from the locally recorded `origin/HEAD` at the target Git root. They do not contact the remote or use the current checkout branch, which may be a feature branch. An explicit `baseBranch` takes precedence. If the remote default is unavailable, interactive setup asks for the branch; JSON input must supply it.
+Both generators use the locally recorded `origin/HEAD` at the target Git root unless you supply `baseBranch`. If `origin/HEAD` is unavailable, interactive setup asks for the release branch. Press Enter to accept the current branch or type a different one. If the target has no valid current branch, the prompt starts empty. JSON input must supply `baseBranch` when `origin/HEAD` is unavailable.
 
 To specify the release branch explicitly:
 
@@ -155,14 +155,15 @@ To specify the repository explicitly:
 ```json
 {
   "repository": "example/project",
-  "baseBranch": "main",
-  "pnpmVersion": "11.21.0"
+  "baseBranch": "main"
 }
 ```
 
 `changeset/ci` adds `.github/workflows/release.yml`, GitHub changelogs, and repository metadata for public packages under `packages/`. It uses Changesets 3 and upgrades an existing Changesets dependency to that version range. The workflow opens version PRs, builds and packs packages, then publishes the prepared packages to npm and creates GitHub releases.
 
-Omit `pnpmVersion` when the root `package.json` already pins an exact pnpm version through `packageManager`. Otherwise provide one; setup records the pin. An explicit version must match an existing pin. Release jobs use Node 24 by default; `nodeVersion` also accepts `"22"` and `"26"`. The build defaults to the root `build` script; choose another script with `buildScript`, or set it to `false` for packages that need no build. The default npm access is `public`; `access: "restricted"` changes that default, while individual package `publishConfig.access` settings take precedence.
+Release jobs use the pnpm version declared in the root `package.json`. Workspaces created by `mono/init` already declare a pnpm 11 range in `devEngines.packageManager`. An existing `packageManager` pin also suffices. If neither field declares pnpm, setup asks for an exact version and records it in `packageManager`. For JSON input, use `pnpmVersion` to provide that pin. An explicit version must match an existing `packageManager` pin.
+
+Release jobs use Node 24 by default; `nodeVersion` also accepts `"22"` and `"26"`. The build defaults to the root `build` script; choose another script with `buildScript`, or set it to `false` for packages that need no build. The default npm access is `public`; `access: "restricted"` changes that default, while individual package `publishConfig.access` settings take precedence.
 
 Before publishing, allow GitHub Actions to create pull requests in the repository settings and configure an [npm trusted publisher](https://docs.npmjs.com/trusted-publishers) for each package, pointing to `release.yml` with direct publishing enabled. The generated `.changeset/README.md` includes setup instructions. Commit the generated files and updated lockfile; run `pnpm install` first if you used `--no-install`.
 

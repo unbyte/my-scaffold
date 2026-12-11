@@ -10,6 +10,14 @@ const manifestSchema = z.looseObject({
   devDependencies: z.record(z.string(), z.string()).optional(),
 })
 
+const pnpmDevEngines = z.object({
+  packageManager: z.object({ name: z.literal('pnpm'), version: z.string().trim().min(1) }),
+})
+
+export function hasPnpmDevEngine(devEngines: unknown) {
+  return pnpmDevEngines.safeParse(devEngines).success
+}
+
 export async function readProject(target: string) {
   await checkDirectory(target)
   if (!(await pathStats(join(target, 'pnpm-workspace.yaml')))?.isFile()) {

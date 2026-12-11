@@ -32,9 +32,16 @@ export async function inferRepository(target: string) {
   return remote === undefined ? undefined : parseGitHubRemote(remote)
 }
 
-export async function inferBaseBranch(target: string) {
-  const ref = await readGit(target, ['symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD'])
-  const prefix = 'refs/remotes/origin/'
+export function inferBaseBranch(target: string) {
+  return readBranch(target, 'refs/remotes/origin/HEAD', 'refs/remotes/origin/')
+}
+
+export function readCurrentBranch(target: string) {
+  return readBranch(target, 'HEAD', 'refs/heads/')
+}
+
+async function readBranch(target: string, symbolicRef: string, prefix: string) {
+  const ref = await readGit(target, ['symbolic-ref', '--quiet', symbolicRef])
   if (!ref?.startsWith(prefix)) return undefined
   const result = baseBranch.safeParse(ref.slice(prefix.length))
   return result.success ? result.data : undefined

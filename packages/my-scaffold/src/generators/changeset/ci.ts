@@ -5,7 +5,7 @@ import { renderTemplate } from '../../actions/template'
 import { Template } from '../../templates'
 import { defineGenerator } from '../definition'
 import { listPackages } from '../mono/files'
-import { checkSetup, configureProject, pinnedPnpmVersion } from './files'
+import { checkSetup, configureProject, hasPnpmDevEngine, pinnedPnpmVersion } from './files'
 import { inferRepository, resolveBaseBranch } from './git'
 import { promptCi } from './prompts'
 import { ciSchema } from './schema'
@@ -28,7 +28,11 @@ export const changesetCi = defineGenerator({
     const pinned = pinnedPnpmVersion(pkg.packageManager)
     const baseBranch = await resolveBaseBranch(context.target, input.baseBranch)
     const pnpmVersion = input.pnpmVersion ?? pinned
-    if (pnpmVersion === undefined) throw new Error('Provide pnpmVersion or pin pnpm in package.json packageManager')
+    if (pnpmVersion === undefined && !hasPnpmDevEngine(pkg.devEngines)) {
+      throw new Error(
+        'Provide pnpmVersion or declare pnpm in package.json via devEngines.packageManager or packageManager',
+      )
+    }
     if (pinned !== undefined && pnpmVersion !== pinned) {
       throw new Error(`pnpmVersion must match package.json packageManager (${pinned})`)
     }

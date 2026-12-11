@@ -1,7 +1,7 @@
 import type { GeneratorContext } from '../definition'
 import { validateWith } from '../input'
-import { pinnedPnpmVersion, readProject } from './files'
-import { inferBaseBranch, inferRepository } from './git'
+import { hasPnpmDevEngine, pinnedPnpmVersion, readProject } from './files'
+import { inferBaseBranch, inferRepository, readCurrentBranch } from './git'
 import { baseBranch, buildScript, type CiInput, ciSchema, type LocalInput, pnpmVersion, repository } from './schema'
 
 export async function promptLocal(context: Pick<GeneratorContext, 'target'>): Promise<LocalInput> {
@@ -13,6 +13,7 @@ export async function promptLocal(context: Pick<GeneratorContext, 'target'>): Pr
       type: 'input',
       name: 'baseBranch',
       message: 'Release branch',
+      default: () => readCurrentBranch(context.target),
       validate: validateWith(baseBranch),
     },
   ])
@@ -39,6 +40,7 @@ export async function promptCi(context: Pick<GeneratorContext, 'target'>): Promi
       name: 'baseBranch',
       message: 'Release branch',
       when: inferredBranch === undefined,
+      default: () => readCurrentBranch(context.target),
       validate: validateWith(baseBranch),
     },
     {
@@ -59,7 +61,7 @@ export async function promptCi(context: Pick<GeneratorContext, 'target'>): Promi
       type: 'input',
       name: 'pnpmVersion',
       message: 'pnpm version to pin',
-      when: pinned === undefined,
+      when: pinned === undefined && !hasPnpmDevEngine(pkg.devEngines),
       validate: validateWith(pnpmVersion),
     },
   ])

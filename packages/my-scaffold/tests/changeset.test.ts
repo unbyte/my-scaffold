@@ -6,7 +6,7 @@ import execa from 'execa'
 import { test } from 'vitest'
 import { readJson } from '../src/actions/json'
 import { getGenerator } from '../src/generators'
-import { parseGitHubRemote } from '../src/generators/changeset/git'
+import { parseGitHubRemote, readCurrentBranch } from '../src/generators/changeset/git'
 import { ciSchema, localSchema } from '../src/generators/changeset/schema'
 import { fixture } from './fixture'
 
@@ -62,13 +62,17 @@ test('CI setup adds a release workflow with artifact handoffs and npm trusted pu
   const privateManifest = await readFile(join(target, 'packages/internal/package.json'), 'utf8')
   const before = await readJson(join(target, 'package.json'))
   await getGenerator('changeset/ci').run(
-    { repository: 'example/project', baseBranch: 'release/next', pnpmVersion: '11.21.0', access: 'restricted' },
+    { repository: 'example/project', baseBranch: 'release/next', access: 'restricted' },
     context,
   )
-  const pkg = await readJson<{ packageManager: string; scripts: unknown; devDependencies: Record<string, string> }>(
-    join(target, 'package.json'),
-  )
-  assert.equal(pkg.packageManager, 'pnpm@11.21.0')
+  const pkg = await readJson<{
+    packageManager?: string
+    devEngines: unknown
+    scripts: unknown
+    devDependencies: Record<string, string>
+  }>(join(target, 'package.json'))
+  assert.equal(pkg.packageManager, undefined)
+  assert.deepEqual(pkg.devEngines, before.devEngines)
   assert.deepEqual(pkg.scripts, before.scripts)
   assert.equal(pkg.devDependencies['@changesets/cli'], '^3.0.3')
   assert.equal(pkg.devDependencies['@changesets/changelog-github'], '^1.0.1')
@@ -108,6 +112,7 @@ test('CI setup reuses the pnpm pin, upgrades Changesets v2, and supports package
     join(target, 'package.json'),
     JSON.stringify({
       ...pkg,
+      devEngines: undefined,
       packageManager,
       dependencies: { '@changesets/cli': '^2.31.0' },
       devDependencies: { '@changesets/changelog-github': '1.0.1' },
@@ -131,6 +136,20 @@ test('CI setup reuses the pnpm pin, upgrades Changesets v2, and supports package
   assert.match(workflow, /uses: changesets\/action\/pack@v2/)
 })
 
+test('CI setup can pin pnpm for a workspace without a package manager declaration', async (t) => {
+  const target = await fixture(t)
+  const context = await createWorkspace(target)
+  const path = join(target, 'package.json')
+  const pkg = await readJson(path)
+  await writeFile(path, JSON.stringify({ ...pkg, devEngines: undefined }))
+
+  await getGenerator('changeset/ci').run(
+    { repository: 'example/project', baseBranch: 'main', pnpmVersion: '11.21.0' },
+    context,
+  )
+  assert.equal((await readJson(path)).packageManager, 'pnpm@11.21.0')
+})
+
 test('CI prerequisites fail before adding files or changing the manifest', async (t) => {
   const root = await fixture(t)
   const cases = [
@@ -144,7 +163,7 @@ test('CI prerequisites fail before adding files or changing the manifest', async
     const context = await createWorkspace(target)
     const path = join(target, 'package.json')
     const pkg = await readJson(path)
-    await writeFile(path, JSON.stringify({ ...pkg, packageManager: item.packageManager }))
+    await writeFile(path, JSON.stringify({ ...pkg, devEngines: undefined, packageManager: item.packageManager }))
     const before = await readFile(path, 'utf8')
     await assert.rejects(
       getGenerator('changeset/ci').run({ repository: 'example/project', baseBranch: 'main', ...item.input }, context),
@@ -172,10 +191,7 @@ test('existing release setup and workflow symlinks are preserved without partial
       await writeFile(join(target, existing), 'keep')
     }
     await assert.rejects(
-      getGenerator('changeset/ci').run(
-        { repository: 'example/project', baseBranch: 'main', pnpmVersion: '11.21.0' },
-        context,
-      ),
+      getGenerator('changeset/ci').run({ repository: 'example/project', baseBranch: 'main' }, context),
       /already exists/,
     )
     assert.equal(await readFile(join(target, 'package.json'), 'utf8'), manifest)
@@ -200,10 +216,7 @@ test('CI setup checks workspace packages before changing files', async (t) => {
     if (kind === 'malformed') await writeFile(join(target, 'packages/core/package.json'), '{')
     const before = await readFile(join(target, 'package.json'), 'utf8')
     await assert.rejects(
-      getGenerator('changeset/ci').run(
-        { repository: 'example/project', baseBranch: 'main', pnpmVersion: '11.21.0' },
-        context,
-      ),
+      getGenerator('changeset/ci').run({ repository: 'example/project', baseBranch: 'main' }, context),
       kind === 'private' ? /at least one public package/ : SyntaxError,
     )
     assert.equal(await readFile(join(target, 'package.json'), 'utf8'), before)
@@ -254,7 +267,7 @@ test('CI setup infers origin and gives explicit input precedence', async (t) => 
     const context = await createWorkspace(target)
     await execa('git', ['init', '--quiet', target])
     await execa('git', ['remote', 'add', 'origin', 'git@github.com:example/project.git'], { cwd: target })
-    await getGenerator('changeset/ci').run({ repository, baseBranch: 'main', pnpmVersion: '11.21.0' }, context)
+    await getGenerator('changeset/ci').run({ repository, baseBranch: 'main' }, context)
     const expected = repository ?? 'example/project'
     const config = await readJson(join(target, '.changeset/config.json'))
     assert.deepEqual(config.changelog, ['@changesets/changelog-github', { repo: expected }])
@@ -277,15 +290,12 @@ test('unusable remotes require explicit input without changing the workspace', a
     }
     const before = await readFile(join(target, 'package.json'), 'utf8')
     await assert.rejects(
-      getGenerator('changeset/ci').run({ baseBranch: 'main', pnpmVersion: '11.21.0' }, context),
+      getGenerator('changeset/ci').run({ baseBranch: 'main' }, context),
       /provide repository as owner\/repository/,
     )
     assert.equal(await readFile(join(target, 'package.json'), 'utf8'), before)
     assert.ok(!(await readdir(target)).includes('.changeset'))
-    await getGenerator('changeset/ci').run(
-      { repository: 'explicit/project', baseBranch: 'main', pnpmVersion: '11.21.0' },
-      context,
-    )
+    await getGenerator('changeset/ci').run({ repository: 'explicit/project', baseBranch: 'main' }, context)
     const config = await readJson(join(target, '.changeset/config.json'))
     assert.deepEqual(config.changelog, ['@changesets/changelog-github', { repo: 'explicit/project' }])
   }
@@ -302,10 +312,7 @@ test('both release setups infer origin HEAD independently of the checkout and ac
       await execa('git', ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/release/stable'], {
         cwd: target,
       })
-      const input =
-        generator === 'changeset/ci'
-          ? { baseBranch, repository: 'example/project', pnpmVersion: '11.21.0' }
-          : { baseBranch }
+      const input = generator === 'changeset/ci' ? { baseBranch, repository: 'example/project' } : { baseBranch }
       await getGenerator(generator).run(input, context)
       const expected = baseBranch ?? 'release/stable'
       const config = await readJson(join(target, '.changeset/config.json'))
@@ -316,6 +323,18 @@ test('both release setups infer origin HEAD independently of the checkout and ac
       }
     }
   }
+})
+
+test('the release branch prompt can suggest an unborn branch only at the target Git root', async (t) => {
+  const target = await fixture(t)
+  const nested = join(target, 'nested')
+  await mkdir(nested)
+  await execa('git', ['init', '--quiet', '--initial-branch=release/next', target])
+  assert.equal(await readCurrentBranch(target), 'release/next')
+  assert.equal(await readCurrentBranch(nested), undefined)
+
+  await execa('git', ['symbolic-ref', 'HEAD', 'refs/heads/feature+work'], { cwd: target })
+  assert.equal(await readCurrentBranch(target), undefined)
 })
 
 test('missing origin HEAD and parent checkout defaults require an explicit release branch before writes', async (t) => {
@@ -333,7 +352,7 @@ test('missing origin HEAD and parent checkout defaults require an explicit relea
       if (kind === 'wrong-remote') {
         await execa('git', ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/upstream/main'], { cwd: target })
       }
-      const input = generator === 'changeset/ci' ? { repository: 'example/project', pnpmVersion: '11.21.0' } : {}
+      const input = generator === 'changeset/ci' ? { repository: 'example/project' } : {}
       const before = await readFile(join(target, 'package.json'), 'utf8')
       await assert.rejects(getGenerator(generator).run(input, context), /provide baseBranch/)
       assert.equal(await readFile(join(target, 'package.json'), 'utf8'), before)
