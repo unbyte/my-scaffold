@@ -1,6 +1,6 @@
 # {{name}}
 
-An Electron app with a Vanilla TypeScript renderer, Vite, Biome, Lefthook, and Vitest. Use Node.js 22.18+, 24.11+, or 26+ and pnpm 11.
+An Electron app with a Vanilla TypeScript renderer, Vite, Biome, Lefthook, and Vitest. See `package.json` for the required Node.js and pnpm versions.
 
 ## Development
 

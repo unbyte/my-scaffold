@@ -19,7 +19,7 @@ export const repository = z
   .regex(/^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\/[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/, 'Use owner/repository')
   .describe('GitHub repository in owner/repository form')
 
-export const pnpmVersion = z.string().regex(/^\d+\.\d+\.\d+$/, 'Enter an exact pnpm version, such as 11.21.0')
+export const pnpmVersion = z.string().regex(/^\d+\.\d+\.\d+$/, 'Enter an exact pnpm version, such as 12.31.0')
 export const buildScript = z.string().regex(/^[a-zA-Z][a-zA-Z0-9:_-]*$/, 'Enter a package.json script name')
 
 const releaseBranch = baseBranch

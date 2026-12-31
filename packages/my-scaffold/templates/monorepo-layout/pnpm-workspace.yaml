@@ -4,3 +4,7 @@ packages:
 allowBuilds:
   esbuild: false
   lefthook: false
+
+permissions:
+  tsdown:
+    skills: false

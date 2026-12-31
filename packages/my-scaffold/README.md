@@ -112,7 +112,7 @@ For JSON input:
 { "name": "my-desktop", "appId": "com.example.desktop" }
 ```
 
-`electron/init` creates a Vanilla TypeScript app using `vite-plugin-electron/simple`, with Biome, Lefthook, Vitest, coverage, and separate renderer and Node type checks. It requires an empty or nonexistent target. Generation uses local templates; `--no-install --no-git` runs without external tools or network access. Generated projects require Node.js 22.18+, 24.11+, or 26+ and pnpm 11.
+`electron/init` creates a Vanilla TypeScript app using `vite-plugin-electron/simple`, with Biome, Lefthook, Vitest, coverage, and separate renderer and Node type checks. It requires an empty or nonexistent target. Generation uses local templates; `--no-install --no-git` runs without external tools or network access. Generated projects require Node.js 22.18+, 24.11+, or 26+.
 
 | Generated command | Behavior |
 | --- | --- |
@@ -161,7 +161,7 @@ To specify the repository explicitly:
 
 `changeset/ci` adds `.github/workflows/release.yml`, GitHub changelogs, and repository metadata for public packages under `packages/`. It uses Changesets 3 and upgrades an existing Changesets dependency to that version range. The workflow opens version PRs, builds and packs packages, then publishes the prepared packages to npm and creates GitHub releases.
 
-Release jobs use the pnpm version declared in the root `package.json`. Workspaces created by `mono/init` already declare a pnpm 11 range in `devEngines.packageManager`. An existing `packageManager` pin also suffices. If neither field declares pnpm, setup asks for an exact version and records it in `packageManager`. For JSON input, use `pnpmVersion` to provide that pin. An explicit version must match an existing `packageManager` pin.
+Release jobs use the pnpm version declared in the root `package.json`. Workspaces created by `mono/init` declare it in `devEngines.packageManager`. An existing `packageManager` pin also suffices. If neither field declares pnpm, setup asks for an exact version and records it in `packageManager`. For JSON input, use `pnpmVersion` to provide that pin. An explicit version must match an existing `packageManager` pin.
 
 Release jobs use Node 24 by default; `nodeVersion` also accepts `"22"` and `"26"`. The build defaults to the root `build` script; choose another script with `buildScript`, or set it to `false` for packages that need no build. The default npm access is `public`; `access: "restricted"` changes that default, while individual package `publishConfig.access` settings take precedence.
 

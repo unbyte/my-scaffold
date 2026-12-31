@@ -108,7 +108,7 @@ test('CI setup reuses the pnpm pin, upgrades Changesets v2, and supports package
   const target = await fixture(t)
   const context = await createWorkspace(target)
   const pkg = await readJson(join(target, 'package.json'))
-  const packageManager = 'pnpm@11.21.0+sha512.abcdef'
+  const packageManager = 'pnpm@12.31.0+sha512.abcdef'
   await writeFile(
     join(target, 'package.json'),
     JSON.stringify({
@@ -145,10 +145,10 @@ test('CI setup can pin pnpm for a workspace without a package manager declaratio
   await writeFile(path, JSON.stringify({ ...pkg, devEngines: undefined }))
 
   await getGenerator('changeset/ci').run(
-    { repository: 'example/project', baseBranch: 'main', pnpmVersion: '11.21.0' },
+    { repository: 'example/project', baseBranch: 'main', pnpmVersion: '12.31.0' },
     context,
   )
-  assert.equal((await readJson(path)).packageManager, 'pnpm@11.21.0')
+  assert.equal((await readJson(path)).packageManager, 'pnpm@12.31.0')
 })
 
 test('CI prerequisites fail before adding files or changing the manifest', async (t) => {
@@ -156,8 +156,8 @@ test('CI prerequisites fail before adding files or changing the manifest', async
   const cases = [
     { packageManager: undefined, input: {}, error: /Provide pnpmVersion/ },
     { packageManager: 'npm@11.5.1', input: {}, error: /exact pnpm version/ },
-    { packageManager: 'pnpm@11.21.0', input: { pnpmVersion: '11.9.0' }, error: /must match/ },
-    { packageManager: 'pnpm@11.21.0', input: { buildScript: 'missing' }, error: /Missing package.json script/ },
+    { packageManager: 'pnpm@12.31.0', input: { pnpmVersion: '12.30.0' }, error: /must match/ },
+    { packageManager: 'pnpm@12.31.0', input: { buildScript: 'missing' }, error: /Missing package.json script/ },
   ]
   for (const [index, item] of cases.entries()) {
     const target = join(root, String(index))
