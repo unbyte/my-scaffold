@@ -55,28 +55,28 @@ ms mono/init --schema
 
 Schemas describe types, allowed fields, static defaults, and input examples. Runtime validation also enforces relationships such as unique package names and directories, matching pnpm versions, and conditional binary names. Some of these rules cannot be represented by JSON Schema; field and generator descriptions document them.
 
-| Generator | Input |
-| --- | --- |
-| `mono/init` | `packages` |
-| `changeset/local` | Optional `baseBranch` (inferred from Git origin HEAD); targets a workspace created by `mono/init` |
-| `changeset/ci` | Optional `baseBranch` (inferred from Git origin HEAD), `repository` (`owner/repo`, inferred from Git origin), `pnpmVersion`, `nodeVersion`, `buildScript`, and `access` |
-| `mono/pkg` | `name`, `access` (`public` or `private`), optional `directory`; public packages also accept `targets`, `bin`, `platform`, and `format` |
-| `cargo/init` | `packages`, containing crate inputs |
-| `cargo/pkg` | `name`, optional `directory`, `publish` (false by default), and `targets` (`["lib"]` by default) |
-| `script/init` | `{}`; no input file needed |
-| `electron/init` | `name` (lowercase letters, numbers, and hyphens; starts with a letter; portable directory name), optional `appId` (reverse-domain identifier, defaults to `com.example.desktop`) |
-| `vite/init` | `template`, such as `react-ts` or `vanilla-ts`; see `--schema` for supported templates |
-| `vite/wrangler` | `{}`; targets an existing project with `package.json`; no input file needed |
+| Generator         | Input                                                                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mono/init`       | `packages`                                                                                                                                                                       |
+| `changeset/local` | Optional `baseBranch` (inferred from Git origin HEAD); targets a workspace created by `mono/init`                                                                                |
+| `changeset/ci`    | Optional `baseBranch` (inferred from Git origin HEAD), `repository` (`owner/repo`, inferred from Git origin), `pnpmVersion`, `nodeVersion`, `buildScript`, and `access`          |
+| `mono/pkg`        | `name`, `access` (`public` or `private`), optional `directory`; public packages also accept `targets`, `bin`, `platform`, and `format`                                           |
+| `cargo/init`      | `packages`, containing crate inputs                                                                                                                                              |
+| `cargo/pkg`       | `name`, optional `directory`, `publish` (false by default), and `targets` (`["lib"]` by default)                                                                                 |
+| `script/init`     | `{}`; no input file needed                                                                                                                                                       |
+| `electron/init`   | `name` (lowercase letters, numbers, and hyphens; starts with a letter; portable directory name), optional `appId` (reverse-domain identifier, defaults to `com.example.desktop`) |
+| `vite/init`       | `template`, such as `react-ts` or `vanilla-ts`; see `--schema` for supported templates                                                                                           |
+| `vite/wrangler`   | `{}`; targets an existing project with `package.json`; no input file needed                                                                                                      |
 
 Package directories default to the unscoped npm name or crate name. Each directory must be a single portable name inside `packages/` or `crates/`. Public npm packages default to `targets: ["lib"]`. A `bin` name is required exactly when `targets` includes `bin`. Private npm packages are unbundled and do not accept `targets`, `bin`, `platform`, or `format`.
 
 Public npm packages configure the existing library, CLI, or library + CLI template with `platform` and `format`:
 
-| Platform | Output formats | Default |
-| --- | --- | --- |
+| Platform         | Output formats        | Default          |
+| ---------------- | --------------------- | ---------------- |
 | `node` (default) | `esm`, `cjs`, or both | `["esm", "cjs"]` |
-| `browser` | `esm` | `["esm"]` |
-| `neutral` | `esm`, `cjs`, or both | `["esm", "cjs"]` |
+| `browser`        | `esm`                 | `["esm"]`        |
+| `neutral`        | `esm`, `cjs`, or both | `["esm", "cjs"]` |
 
 `format` is a nonempty array without duplicates. Interactive setup asks library-only packages for platform first. Browser packages automatically use ESM and skip the format prompt; Node and neutral packages choose ESM, CJS, or both. Any package with a binary target, including library + CLI packages, uses `node` and skips the platform prompt; JSON input rejects other platforms for these packages. Browser packages exclude CJS because [tsdown always uses Node semantics for CJS](https://tsdown.dev/options/platform); use `neutral` for a library shared across runtimes. These npm package templates support ESM and CJS, not IIFE or UMD script bundles.
 
@@ -114,15 +114,15 @@ For JSON input:
 
 `electron/init` creates a Vanilla TypeScript app using `vite-plugin-electron/simple`, with Biome, Lefthook, Vitest, coverage, and separate renderer and Node type checks. It requires an empty or nonexistent target. Generation uses local templates; `--no-install --no-git` runs without external tools or network access. Generated projects require Node.js 22.18+, 24.11+, or 26+.
 
-| Generated command | Behavior |
-| --- | --- |
-| `pnpm dev` | Start Vite and Electron; renderer HMR, main-process restarts, preload reloads |
-| `pnpm check` / `pnpm fix` | Biome and TypeScript checks / Biome autofix |
-| `pnpm test` / `pnpm test:watch` / `pnpm cov` | Vitest unit tests, watch mode, and coverage without launching Electron |
-| `pnpm build` | Type-check and compile renderer, main, and preload |
-| `pnpm start` | Run the compiled app after building |
-| `pnpm run pack` | Build an unpacked desktop app with electron-builder |
-| `pnpm dist` | Build the host platform's installer without publishing |
+| Generated command                            | Behavior                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| `pnpm dev`                                   | Start Vite and Electron; renderer HMR, main-process restarts, preload reloads |
+| `pnpm check` / `pnpm fix`                    | Biome and TypeScript checks / Biome autofix                                   |
+| `pnpm test` / `pnpm test:watch` / `pnpm cov` | Vitest unit tests, watch mode, and coverage without launching Electron        |
+| `pnpm build`                                 | Type-check and compile renderer, main, and preload                            |
+| `pnpm start`                                 | Run the compiled app after building                                           |
+| `pnpm run pack`                              | Build an unpacked desktop app with electron-builder                           |
+| `pnpm dist`                                  | Build the host platform's installer without publishing                        |
 
 The plugin handles production compilation; electron-builder handles app packaging into `release/` (DMG, NSIS, or AppImage on the corresponding host). The generated README covers app identity, signing, and native dependencies. The renderer uses a typed preload bridge with context isolation and sandboxing; Node integration is disabled. Vitest has an independent config and an example test for the navigation/IPC URL policy. UI and Electron integration tests are not configured.
 

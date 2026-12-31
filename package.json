@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.4.9",
+    "@biomejs/biome": "^2.6.2",
     "@changesets/cli": "^2.31.0",
     "@types/inquirer": "^9.0.9",
     "@types/node": "^25.5.0",

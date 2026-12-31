@@ -29,5 +29,10 @@
       "quoteStyle": "single",
       "semicolons": "asNeeded"
     }
+  },
+  "markdown": {
+    "parser": {
+      "frontmatter": true
+    }
   }
 }
